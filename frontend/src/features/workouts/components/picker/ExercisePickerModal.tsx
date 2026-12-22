@@ -27,13 +27,15 @@ interface ExercisePickerModalProps {
   mode: PickerMode;
   catalog: ExerciseCatalog;
   history: CompletedWorkout[];
+  /** What the exercises are being added to; only changes the button wording. */
+  target?: "workout" | "routine";
   onConfirm: (exerciseIds: string[]) => void;
   onCreateCustom: (input: CustomExerciseInput) => Promise<Exercise>;
   onClose: () => void;
 }
 
 /** W3: find exercises by photo, search or muscle, with W4 detail and a custom-exercise form in place. */
-export function ExercisePickerModal({ mode, catalog, history, onConfirm, onCreateCustom, onClose }: ExercisePickerModalProps) {
+export function ExercisePickerModal({ mode, catalog, history, target = "workout", onConfirm, onCreateCustom, onClose }: ExercisePickerModalProps) {
   const recentIds = useMemo(() => recentExerciseIds(history, RECENT_LIMIT), [history]);
   const latestSets = useMemo(() => latestSetsByExercise(history), [history]);
   const picker = useExercisePicker(catalog, recentIds, mode === "add");
@@ -98,7 +100,7 @@ export function ExercisePickerModal({ mode, catalog, history, onConfirm, onCreat
           icon={<Plus />}
           onClick={() => view.kind === "detail" && confirmWith(view.exercise.id)}
         >
-          {mode === "replace" ? "Use this exercise" : "Add to workout"}
+          {mode === "replace" ? "Use this exercise" : target === "routine" ? "Add to routine" : "Add to workout"}
         </Button>
       </div>
     ),

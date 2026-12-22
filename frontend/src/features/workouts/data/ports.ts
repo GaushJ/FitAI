@@ -21,7 +21,9 @@ export interface ActiveWorkoutStore {
 export interface WorkoutHistoryRepository {
   /** Newest first. */
   list(): Promise<CompletedWorkout[]>;
+  /** Inserts, or overwrites the workout with the same id (an edit). */
   add(workout: CompletedWorkout): Promise<void>;
+  remove(id: string): Promise<void>;
 }
 
 export interface RoutineRepository {

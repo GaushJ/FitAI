@@ -1,6 +1,6 @@
 import { nextSetTag } from "@/features/workouts/domain/setTags";
 import { canComplete, effectiveValues } from "@/features/workouts/domain/sets";
-import type { ActiveWorkout, SetField, WorkoutExercise, WorkoutSet } from "@/features/workouts/domain/types";
+import type { ActiveWorkout, SetField, SetTag, WorkoutExercise, WorkoutSet } from "@/features/workouts/domain/types";
 
 /**
  * Every change the logger can make to the active workout. The reducer is pure:
@@ -20,7 +20,8 @@ export type WorkoutAction =
   | { type: "updateSetValue"; entryId: string; setId: string; field: SetField; value: number | undefined }
   | { type: "copyPrefill"; entryId: string; setId: string }
   | { type: "toggleSetComplete"; entryId: string; setId: string }
-  | { type: "cycleSetTag"; entryId: string; setId: string };
+  | { type: "cycleSetTag"; entryId: string; setId: string }
+  | { type: "setSetTag"; entryId: string; setId: string; tag: SetTag };
 
 const MIN_REST_SECONDS = 0;
 const MAX_REST_SECONDS = 600;
@@ -88,5 +89,7 @@ export function workoutReducer(workout: ActiveWorkout, action: WorkoutAction): A
       return mapSet(workout, action.entryId, action.setId, toggleComplete);
     case "cycleSetTag":
       return mapSet(workout, action.entryId, action.setId, (s) => ({ ...s, tag: nextSetTag(s.tag) }));
+    case "setSetTag":
+      return mapSet(workout, action.entryId, action.setId, (s) => ({ ...s, tag: action.tag }));
   }
 }

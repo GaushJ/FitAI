@@ -32,6 +32,7 @@ from routers import (
     keys,
     payments,
     progress,
+    routines,
     saved_meals,
     users,
     workouts,
@@ -79,6 +80,7 @@ app.include_router(ingredients.router)
 app.include_router(brand_preferences.router)
 app.include_router(payments.router)
 app.include_router(workouts.router)
+app.include_router(routines.router)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,6 @@ import { getStoredUser } from "@/lib/storage/authStorage";
 import type {
   ActiveWorkoutStore,
   CustomExerciseRepository,
-  RoutineRepository,
   WorkoutsDataSources,
 } from "@/features/workouts/data/ports";
 import type { ActiveWorkout, CompletedWorkout, Exercise, Routine } from "@/features/workouts/domain/types";
@@ -90,9 +89,13 @@ export function createLegacyLocalHistory() {
   return { list: store.list, remove: store.remove };
 }
 
-function createRoutineRepository(): RoutineRepository {
+/**
+ * Routines saved in this browser before they moved to the backend. Read only to
+ * upload them once (see apiRoutines.ts); each is removed once uploaded.
+ */
+export function createLegacyLocalRoutines() {
   const store = localList<Routine>("routines");
-  return { list: store.list, save: store.upsert, remove: store.remove };
+  return { list: store.list, remove: store.remove };
 }
 
 function createCustomExerciseRepository(): CustomExerciseRepository {
@@ -100,9 +103,8 @@ function createCustomExerciseRepository(): CustomExerciseRepository {
   return { list: store.list, add: store.upsert };
 }
 
-/** Everything except history, which lives on the backend so the watch can sync it. */
-export const createLocalWorkoutsData = (): Omit<WorkoutsDataSources, "history"> => ({
+/** What stays on this device; history and routines live on the backend, shared with the apps. */
+export const createLocalWorkoutsData = (): Omit<WorkoutsDataSources, "history" | "routines"> => ({
   activeWorkout: createActiveWorkoutStore(),
-  routines: createRoutineRepository(),
   customExercises: createCustomExerciseRepository(),
 });

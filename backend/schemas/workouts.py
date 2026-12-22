@@ -65,7 +65,7 @@ class WorkoutSchema(_Camel):
     records: List[PersonalRecordSchema] = Field(default_factory=list)
     calories_kcal: Optional[float] = Field(default=None, ge=0, le=20_000)
     heart_rate: Optional[HeartRateSummarySchema] = None
-    source: Literal["web", "watch"] = "web"
+    source: Literal["web", "mobile", "watch"] = "web"
 
     @model_validator(mode="after")
     def _finished_after_start(self):

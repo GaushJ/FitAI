@@ -15,7 +15,8 @@ export function useRestTimer() {
   const [rest, setRest] = useState<RestState | null>(null);
   const now = useNow(250, rest !== null);
 
-  const remainingSeconds = rest ? Math.max(0, Math.ceil((rest.endsAt - now) / 1000)) : 0;
+  // `now` can lag the tick that started the rest, so cap at the rest length.
+  const remainingSeconds = rest ? Math.min(rest.totalSeconds, Math.max(0, Math.ceil((rest.endsAt - now) / 1000))) : 0;
   const running = rest !== null && remainingSeconds > 0;
 
   const start = (seconds: number) => {

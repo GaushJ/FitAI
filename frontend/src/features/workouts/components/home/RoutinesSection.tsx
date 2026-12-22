@@ -1,6 +1,8 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
+import { Button } from "@/components/atoms/Button";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { SectionHeading } from "@/components/molecules/SectionHeading";
 import type { ExerciseCatalog } from "@/features/workouts/catalog/exerciseCatalog";
@@ -14,7 +16,9 @@ interface RoutinesSectionProps {
   catalog: ExerciseCatalog;
   history: CompletedWorkout[];
   startDisabled: boolean;
+  onNew: () => void;
   onStart: (routine: Routine) => void;
+  onEdit: (routine: Routine) => void;
   onDuplicate: (routine: Routine) => void;
   onDelete: (routine: Routine) => void;
 }
@@ -25,18 +29,29 @@ export function RoutinesSection({
   catalog,
   history,
   startDisabled,
+  onNew,
   onStart,
+  onEdit,
   onDuplicate,
   onDelete,
 }: RoutinesSectionProps) {
   return (
     <section className="space-y-4">
-      <SectionHeading index="01" subtitle="Saved workouts you can repeat in one tap" className="border-b border-line pb-3">
+      <SectionHeading
+        index="01"
+        subtitle="Saved workouts you can repeat in one tap"
+        className="border-b border-line pb-3"
+        action={
+          <Button variant="ghost" size="sm" icon={<Plus />} onClick={onNew}>
+            New routine
+          </Button>
+        }
+      >
         Routines
       </SectionHeading>
       {error && <Alert tone="error">{error}</Alert>}
       {routines.length === 0 ? (
-        <EmptyState size="sm">Save a workout as a routine to repeat it in one tap.</EmptyState>
+        <EmptyState size="sm">Build one with New routine (e.g. Push, Pull, Legs), or save a finished workout as a routine.</EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {routines.map((routine) => (
@@ -47,6 +62,7 @@ export function RoutinesSection({
               lastDoneAt={lastDoneAt(history, routine.id)}
               startDisabled={startDisabled}
               onStart={() => onStart(routine)}
+              onEdit={() => onEdit(routine)}
               onDuplicate={() => onDuplicate(routine)}
               onDelete={() => onDelete(routine)}
             />
