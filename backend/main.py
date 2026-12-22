@@ -30,6 +30,7 @@ from routers import (
     frequent_meals,
     ingredients,
     keys,
+    label_log,
     payments,
     progress,
     routines,
@@ -77,6 +78,7 @@ app.include_router(progress.router)
 app.include_router(frequent_meals.router)
 app.include_router(saved_meals.router)
 app.include_router(ingredients.router)
+app.include_router(label_log.router)
 app.include_router(brand_preferences.router)
 app.include_router(payments.router)
 app.include_router(workouts.router)

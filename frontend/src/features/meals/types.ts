@@ -20,9 +20,43 @@ export interface TrackMealResult {
   warning?: string;
 }
 
-export interface ScanLabelsResult {
-  saved: Array<{ name: string; brand?: string | null }>;
-  failed: unknown[];
+export interface LabelMacros {
+  calories_per_100g: number;
+  protein_per_100g: number;
+  carbs_per_100g: number;
+  fat_per_100g: number;
+}
+
+/** One nutrition label as read from a photo (the photo itself is not kept). */
+export interface ReadLabel {
+  filename: string;
+  name: string;
+  brand: string;
+  unit: "g" | "ml";
+  macros: LabelMacros;
+}
+
+export interface ReadLabelsResult {
+  labels: ReadLabel[];
+  failed: Array<{ filename: string; error: string }>;
+}
+
+/** A read label waiting in the composer for the user to type how much they had. */
+export interface ScannedLabel extends ReadLabel {
+  key: string;
+  amount: string;
+}
+
+export interface LabelLogItem extends LabelMacros {
+  name: string;
+  brand: string | null;
+  unit: "g" | "ml";
+  amount: number;
+}
+
+export interface LabelLogResult {
+  meal_id: number;
+  macros: Macros;
 }
 
 /** Editable per-100g values + weight, as strings for controlled inputs. */

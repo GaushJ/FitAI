@@ -4,8 +4,9 @@ import { useState, type FormEvent } from "react";
 import type { Notifier } from "@/hooks/useFeedback";
 import { getErrorMessage } from "@/lib/errors";
 import { pluralize } from "@/lib/nutrition";
-import { scanLabels, trackMeal, transcribeAudio } from "@/features/meals/api";
+import { logLabelItems, readLabels, trackMeal, transcribeAudio } from "@/features/meals/api";
 import { useAudioRecorder } from "@/features/meals/hooks/useAudioRecorder";
+import type { ScannedLabel } from "@/features/meals/types";
 
 interface UseMealComposerOptions {
   notify: Notifier;
@@ -13,11 +14,18 @@ interface UseMealComposerOptions {
   onMealLogged: (mealId?: number) => Promise<void> | void;
 }
 
+let labelKey = 0;
+
+const amountOf = (label: ScannedLabel) => Number(label.amount) || 0;
+
 /** State and actions behind the "Log a meal" box: typed text, voice and label scanning. */
 export function useMealComposer({ notify, onMealLogged }: UseMealComposerOptions) {
   const [text, setText] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+  const [labels, setLabels] = useState<ScannedLabel[]>([]);
+  const [unreadLabels, setUnreadLabels] = useState<string[]>([]);
+  const [isLoggingLabels, setIsLoggingLabels] = useState(false);
 
   const transcribe = async (audio: Blob) => {
     setIsProcessing(true);
@@ -59,25 +67,64 @@ export function useMealComposer({ notify, onMealLogged }: UseMealComposerOptions
     }
   };
 
-  // Each photographed label is vision-extracted and saved to the master ingredient
-  // cache, so later meals naming that product resolve to its exact label macros.
+  // Photos are only read, never kept: the read values wait here until the user types
+  // how much of each they had and logs them, or discards them.
   const scan = async (files: File[]) => {
     if (files.length === 0) return;
     setIsScanning(true);
     notify.clear();
     try {
-      const { saved = [], failed = [] } = await scanLabels(files);
-      if (saved.length > 0) {
-        const names = saved.map((s) => `${s.brand ? s.brand + " " : ""}${s.name}`.trim()).join(", ");
-        const unreadable = failed.length ? ` ${pluralize(failed.length, "label")} couldn't be read.` : "";
-        notify.success(`Saved macros for ${names}.${unreadable}`);
-      } else {
+      const { labels: read = [], failed = [] } = await readLabels(files);
+      setLabels((prev) => [
+        ...prev,
+        ...read.map((label) => ({ ...label, key: `label-${++labelKey}`, amount: "" })),
+      ]);
+      setUnreadLabels(failed.map((f) => f.filename || "photo"));
+      if (read.length === 0) {
         notify.error("Couldn't read any of the scanned labels. Try clearer, well-lit photos.");
       }
     } catch (err) {
       notify.error(getErrorMessage(err, "Network error while scanning labels."));
     } finally {
       setIsScanning(false);
+    }
+  };
+
+  const setLabelAmount = (key: string, amount: string) =>
+    setLabels((prev) => prev.map((label) => (label.key === key ? { ...label, amount } : label)));
+
+  const removeLabel = (key: string) => setLabels((prev) => prev.filter((label) => label.key !== key));
+
+  const discardLabels = () => {
+    setLabels([]);
+    setUnreadLabels([]);
+  };
+
+  const labelsReady = labels.length > 0 && labels.every((label) => amountOf(label) > 0);
+
+  const logLabels = async () => {
+    if (!labelsReady) return;
+    setIsLoggingLabels(true);
+    notify.clear();
+    try {
+      const result = await logLabelItems(
+        labels.map((label) => ({
+          name: label.name,
+          brand: label.brand || null,
+          unit: label.unit,
+          amount: amountOf(label),
+          ...label.macros,
+        })),
+      );
+      notify.success(
+        `Logged ${pluralize(labels.length, "item")} from labels. ${Math.round(result.macros.calories)} kcal tracked.`,
+      );
+      discardLabels();
+      await onMealLogged(result.meal_id);
+    } catch (err) {
+      notify.error(getErrorMessage(err, "Couldn't log the scanned items."));
+    } finally {
+      setIsLoggingLabels(false);
     }
   };
 
@@ -92,5 +139,13 @@ export function useMealComposer({ notify, onMealLogged }: UseMealComposerOptions
     stopRecording: recorder.stop,
     submit,
     scan,
+    labels,
+    unreadLabels,
+    labelsReady,
+    isLoggingLabels,
+    setLabelAmount,
+    removeLabel,
+    discardLabels,
+    logLabels,
   };
 }

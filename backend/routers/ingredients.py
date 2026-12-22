@@ -1,8 +1,5 @@
 import asyncio
-import base64
-import json
 import os
-import re
 from typing import List, Optional
 
 import anthropic
@@ -15,6 +12,7 @@ from db.models import IngredientCache, User
 from db.session import get_db
 from schemas.meals import ResolveIngredientRequest
 from services.ingredient_resolution import resolve_ingredient_sync
+from services.label_reader import LabelReadError, read_label
 from services.llm_provider import _api_key_ctx, set_request_key
 
 router = APIRouter(prefix="/api", tags=["ingredients"])
@@ -65,58 +63,14 @@ async def scan_ingredient_labels(
     failed: list = []
 
     for image in images:
-        image_data = await image.read()
-        if not image_data:
-            failed.append({"filename": image.filename, "error": "Empty file."})
-            continue
-
-        image_b64 = base64.b64encode(image_data).decode()
-        media_type = image.content_type or "image/jpeg"
-
         try:
-            response = client.messages.create(
-                model="claude-sonnet-4-6",
-                max_tokens=512,
-                messages=[{"role": "user", "content": [
-                    {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": image_b64}},
-                    {"type": "text", "text": (
-                        "This is a photo of a packaged food product — its nutrition facts label and/or "
-                        "packaging. Identify the product and extract its nutrition facts, normalised to "
-                        "per 100g (or per 100ml if it's a liquid measured in ml). "
-                        "Reply with ONLY a raw JSON object with these keys: "
-                        "name (the generic food name, lowercase, no brand in it, e.g. 'peanut butter'), "
-                        "brand (the brand name, lowercase, or an empty string if you can't identify one), "
-                        "unit ('g' or 'ml'), "
-                        "calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g (numbers)."
-                    )},
-                ]}],
-            )
-        except Exception as e:
-            failed.append({"filename": image.filename, "error": f"Claude vision call failed: {e}"})
+            label = read_label(client, await image.read(), image.content_type or "image/jpeg")
+        except LabelReadError as e:
+            failed.append({"filename": image.filename, "error": str(e)})
             continue
 
-        raw_text = response.content[0].text.strip()
-        json_match = re.search(r'\{.*?\}', raw_text, re.DOTALL)
-        if not json_match:
-            failed.append({"filename": image.filename, "error": "Could not parse nutrition data from label."})
-            continue
-
-        try:
-            data = json.loads(json_match.group())
-            name = str(data.get("name", "")).strip().lower()
-            brand = (str(data.get("brand", "") or "").strip().lower()) or None
-            unit = "ml" if str(data.get("unit", "g")).strip().lower() == "ml" else "g"
-            macros = {
-                "calories_per_100g": float(data["calories_per_100g"]),
-                "protein_per_100g":  float(data["protein_per_100g"]),
-                "carbs_per_100g":    float(data["carbs_per_100g"]),
-                "fat_per_100g":      float(data["fat_per_100g"]),
-            }
-            if not name:
-                raise ValueError("Missing ingredient name")
-        except Exception:
-            failed.append({"filename": image.filename, "error": "Label extraction returned incomplete data."})
-            continue
+        name, unit, macros = label["name"], label["unit"], label["macros"]
+        brand = label["brand"] or None
 
         cache_res = await db.execute(
             select(IngredientCache).where(IngredientCache.name == name, IngredientCache.brand == brand)
@@ -135,3 +89,37 @@ async def scan_ingredient_labels(
 
     await db.commit()
     return {"status": "success", "saved": saved, "failed": failed}
+
+
+@router.post("/ingredients/read-labels")
+async def read_ingredient_labels(
+    images: List[UploadFile] = File(...),
+    current_user: User = Depends(get_current_user),
+    x_anthropic_key: Optional[str] = Header(None),
+):
+    """
+    Read one or more nutrition-label photos and return what each says, per 100 g/ml.
+
+    Nothing is stored: the photos are read in memory and dropped when the request ends,
+    and the macros are not written to the ingredient cache. The web composer shows the
+    results so the user can type how much they had, then logs them with
+    POST /api/log-label-items.
+    """
+    api_key = x_anthropic_key or os.environ.get("ANTHROPIC_API_KEY", "")
+    if not api_key:
+        raise HTTPException(status_code=400, detail="No Anthropic API key configured. Add one under Settings → API Keys.")
+    client = anthropic.Anthropic(api_key=api_key)
+
+    labels: list = []
+    failed: list = []
+    for image in images:
+        try:
+            label = read_label(client, await image.read(), image.content_type or "image/jpeg")
+        except LabelReadError as e:
+            failed.append({"filename": image.filename, "error": str(e)})
+            continue
+        finally:
+            await image.close()
+        labels.append({"filename": image.filename, **label})
+
+    return {"labels": labels, "failed": failed}
