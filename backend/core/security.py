@@ -33,11 +33,22 @@ def create_access_token(user_id: int) -> str:
     return jwt.encode({"sub": str(user_id), "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
 
 
-async def get_current_user(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(http_bearer),
-    db: AsyncSession = Depends(get_db),
+# A watch can't type a password every week, so it gets a long-lived token — limited
+# to the workouts API (scope claim) so a lost phone doesn't expose the whole account.
+WATCH_SCOPE = "workouts"
+WATCH_TOKEN_EXPIRE_DAYS = 365
+
+
+def create_watch_token(user_id: int) -> str:
+    expire = datetime.datetime.utcnow() + datetime.timedelta(days=WATCH_TOKEN_EXPIRE_DAYS)
+    return jwt.encode(
+        {"sub": str(user_id), "exp": expire, "scope": WATCH_SCOPE}, SECRET_KEY, algorithm=ALGORITHM
+    )
+
+
+async def _authenticate(
+    credentials: Optional[HTTPAuthorizationCredentials], db: AsyncSession, allowed_scopes: set
 ) -> User:
-    """FastAPI dependency — validate JWT and return the requesting User."""
     if not credentials:
         raise HTTPException(status_code=401, detail="Not authenticated. Please log in.")
     try:
@@ -48,7 +59,26 @@ async def get_current_user(
     except JWTError:
         raise HTTPException(status_code=401, detail="Token is invalid or has expired. Please log in again.")
 
+    if payload.get("scope") not in allowed_scopes:
+        raise HTTPException(status_code=403, detail="This token can't be used for this request.")
+
     user = await get_user_by_id(db, int(user_id))
     if not user:
         raise HTTPException(status_code=401, detail="User account no longer exists.")
     return user
+
+
+async def get_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(http_bearer),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """FastAPI dependency — validate a full-access JWT and return the requesting User."""
+    return await _authenticate(credentials, db, {None})
+
+
+async def get_workouts_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(http_bearer),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Like get_current_user, but also accepts the watch's workouts-only token."""
+    return await _authenticate(credentials, db, {None, WATCH_SCOPE})
