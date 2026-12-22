@@ -28,7 +28,9 @@ export function useFinishWorkout(workout: ActiveWorkout | null, history: Complet
     setConfirming(false);
     setSaving(true);
     try {
-      const completed = completeWorkout(workout, history, new Date());
+      // When editing a past workout, it mustn't count as its own previous best.
+      const earlier = history.filter((w) => w.id !== workout.id);
+      const completed = completeWorkout(workout, earlier, new Date());
       await repository.add(completed);
       // Navigate before clearing so the logger doesn't flash its "no workout" state.
       router.push(WORKOUT_ROUTES.summary(completed.id));

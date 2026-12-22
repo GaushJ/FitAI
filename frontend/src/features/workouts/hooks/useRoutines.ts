@@ -19,8 +19,11 @@ export function useRoutines() {
 
   return {
     routines: items,
+    refresh,
     loading,
     error,
+    /** From the routine editor: a new routine, or an edited one (same id). */
+    save: (routine: Routine) => persist(routine),
     saveFromWorkout: (workout: CompletedWorkout) => persist(routineFromWorkout(workout, createId(), new Date())),
     updateFromWorkout: (routine: Routine, workout: CompletedWorkout) => persist(updateRoutineFromWorkout(routine, workout)),
     duplicate: (routine: Routine) => persist(duplicateRoutine(routine, createId(), new Date())),

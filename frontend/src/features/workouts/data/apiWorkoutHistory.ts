@@ -1,4 +1,4 @@
-import { fetchWorkouts, saveWorkout } from "@/features/workouts/api";
+import { deleteWorkout, fetchWorkouts, saveWorkout } from "@/features/workouts/api";
 import { createLegacyLocalHistory } from "@/features/workouts/data/localWorkoutsData";
 import type { WorkoutHistoryRepository } from "@/features/workouts/data/ports";
 
@@ -23,7 +23,9 @@ export function createApiHistoryRepository(): WorkoutHistoryRepository {
       return fetchWorkouts();
     },
     async add(workout) {
-      await saveWorkout({ ...workout, source: "web" });
+      // An edited workout keeps its original source (e.g. "watch").
+      await saveWorkout({ ...workout, source: workout.source ?? "web" });
     },
+    remove: deleteWorkout,
   };
 }

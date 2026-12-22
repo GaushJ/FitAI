@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Dumbbell, Plus } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
 import { Button } from "@/components/atoms/Button";
@@ -10,11 +10,14 @@ import { SectionHeading } from "@/components/molecules/SectionHeading";
 import { getErrorMessage } from "@/lib/errors";
 import { useFeedback } from "@/hooks/useFeedback";
 import { PageHeader } from "@/features/app-shell/components/PageHeader";
+import { PastWorkoutModal } from "@/features/workouts/components/past/PastWorkoutModal";
+import { RoutineEditorModal } from "@/features/workouts/components/routines/RoutineEditorModal";
 import { RecentWorkoutsList } from "@/features/workouts/components/home/RecentWorkoutsList";
 import { ResumeBanner } from "@/features/workouts/components/home/ResumeBanner";
 import { RoutinesSection } from "@/features/workouts/components/home/RoutinesSection";
 import { WeekStatsStrip } from "@/features/workouts/components/home/WeekStatsStrip";
 import { weekStats } from "@/features/workouts/domain/metrics";
+import type { CompletedWorkout, Routine } from "@/features/workouts/domain/types";
 import { useExerciseCatalog } from "@/features/workouts/hooks/useExerciseCatalog";
 import { useRoutines } from "@/features/workouts/hooks/useRoutines";
 import { useStartWorkout } from "@/features/workouts/hooks/useStartWorkout";
@@ -26,9 +29,12 @@ const RECENT_LIMIT = 10;
 export function WorkoutsScreen() {
   const history = useWorkoutHistory();
   const routines = useRoutines();
-  const { catalog, loading: catalogLoading } = useExerciseCatalog();
+  const { catalog, loading: catalogLoading, addCustomExercise } = useExerciseCatalog();
   const starter = useStartWorkout(history.workouts, catalog);
   const feedback = useFeedback();
+  /** undefined: closed; null: a new routine. */
+  const [editingRoutine, setEditingRoutine] = useState<Routine | null | undefined>(undefined);
+  const [openWorkout, setOpenWorkout] = useState<CompletedWorkout | null>(null);
 
   const stats = useMemo(() => weekStats(history.workouts, new Date()), [history.workouts]);
   const loading = history.loading || routines.loading || catalogLoading;
@@ -86,7 +92,9 @@ export function WorkoutsScreen() {
               catalog={catalog}
               history={history.workouts}
               startDisabled={Boolean(starter.inProgress)}
+              onNew={() => setEditingRoutine(null)}
               onStart={starter.startRoutine}
+              onEdit={setEditingRoutine}
               onDuplicate={(routine) => changeRoutine(() => routines.duplicate(routine), "Couldn't duplicate the routine.")}
               onDelete={(routine) => changeRoutine(() => routines.remove(routine.id), "Couldn't delete the routine.")}
             />
@@ -96,12 +104,35 @@ export function WorkoutsScreen() {
                 <SectionHeading index="02" subtitle="Your latest sessions" className="border-b border-line pb-3">
                   Recent workouts
                 </SectionHeading>
-                <RecentWorkoutsList workouts={history.workouts.slice(0, RECENT_LIMIT)} />
+                <RecentWorkoutsList workouts={history.workouts.slice(0, RECENT_LIMIT)} onOpen={setOpenWorkout} />
               </section>
             )}
           </>
         )}
       </div>
+
+      {editingRoutine !== undefined && (
+        <RoutineEditorModal
+          routine={editingRoutine}
+          catalog={catalog}
+          history={history.workouts}
+          onSave={routines.save}
+          onCreateCustom={addCustomExercise}
+          onClose={() => setEditingRoutine(undefined)}
+        />
+      )}
+
+      {openWorkout && (
+        <PastWorkoutModal
+          workout={openWorkout}
+          catalog={catalog}
+          workoutInProgress={Boolean(starter.inProgress)}
+          onRepeat={() => starter.repeat(openWorkout)}
+          onEdit={() => starter.edit(openWorkout)}
+          onDelete={() => history.remove(openWorkout.id)}
+          onClose={() => setOpenWorkout(null)}
+        />
+      )}
     </>
   );
 }

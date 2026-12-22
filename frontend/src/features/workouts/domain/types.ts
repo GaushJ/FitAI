@@ -90,6 +90,8 @@ export interface ActiveWorkout {
   startedAt: string;
   routineId: string | null;
   exercises: WorkoutExercise[];
+  /** Set when a finished workout is reopened to edit it: saving keeps its original times. */
+  finishedAt?: string;
 }
 
 export type RecordKind = "weight" | "e1rm";
@@ -128,7 +130,7 @@ export interface HeartRateSummary {
 }
 
 /** Where a workout was logged. */
-export type WorkoutSource = "web" | "watch";
+export type WorkoutSource = "web" | "mobile" | "watch";
 
 /** A saved, finished workout: only ticked sets are kept. */
 export interface CompletedWorkout {

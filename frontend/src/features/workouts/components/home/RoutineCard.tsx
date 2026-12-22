@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Play, Trash2 } from "lucide-react";
+import { Copy, Pencil, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Card } from "@/components/atoms/Card";
 import { DropdownMenu } from "@/components/molecules/DropdownMenu";
@@ -19,11 +19,12 @@ interface RoutineCardProps {
   /** Starting is blocked while another workout is in progress. */
   startDisabled: boolean;
   onStart: () => void;
+  onEdit: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }
 
-export function RoutineCard({ routine, catalog, lastDoneAt, startDisabled, onStart, onDuplicate, onDelete }: RoutineCardProps) {
+export function RoutineCard({ routine, catalog, lastDoneAt, startDisabled, onStart, onEdit, onDuplicate, onDelete }: RoutineCardProps) {
   const exercises = routine.exercises.map((e) => catalog.get(e.exerciseId)).filter((e): e is Exercise => e !== undefined);
   const totalSets = routine.exercises.reduce((sum, e) => sum + e.targetSets, 0);
   const hidden = exercises.length - MAX_THUMBS;
@@ -40,6 +41,7 @@ export function RoutineCard({ routine, catalog, lastDoneAt, startDisabled, onSta
         <DropdownMenu
           label={`${routine.name} options`}
           items={[
+            { label: "Edit", icon: <Pencil />, onSelect: onEdit },
             { label: "Duplicate", icon: <Copy />, onSelect: onDuplicate },
             { label: "Delete", icon: <Trash2 />, tone: "danger", onSelect: onDelete },
           ]}

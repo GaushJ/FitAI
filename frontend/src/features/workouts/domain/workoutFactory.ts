@@ -124,11 +124,48 @@ export function completeWorkout(workout: ActiveWorkout, history: CompletedWorkou
     name: workout.name.trim() || defaultWorkoutName(new Date(workout.startedAt)),
     note: workout.note.trim(),
     startedAt: workout.startedAt,
-    finishedAt: finishedAt.toISOString(),
+    finishedAt: workout.finishedAt ?? finishedAt.toISOString(),
     routineId: workout.routineId,
     exercises,
     records: detectRecords(exercises, history),
   };
+}
+
+/**
+ * "Repeat this workout": a new workout with the same exercises, each prefilled with
+ * the numbers from that session.
+ */
+export function repeatWorkout(workout: CompletedWorkout, catalog: ExerciseLookup, now: Date, newId: IdFactory): ActiveWorkout {
+  const exercises = workout.exercises.flatMap((logged) => {
+    const exercise = catalog.get(logged.exerciseId);
+    return exercise ? [createWorkoutExercise({ exercise, previousSets: logged.sets, newId })] : [];
+  });
+  return createActiveWorkout({ now, newId, name: workout.name, routineId: workout.routineId, exercises });
+}
+
+/** "Edit": reopens a finished workout in the logger with every saved set ticked. Saving overwrites it. */
+export function editWorkout(workout: CompletedWorkout, newId: IdFactory): ActiveWorkout {
+  return {
+    id: workout.id,
+    name: workout.name,
+    note: workout.note,
+    startedAt: workout.startedAt,
+    finishedAt: workout.finishedAt,
+    routineId: workout.routineId,
+    exercises: workout.exercises.map((logged) => ({
+      id: newId(),
+      exerciseId: logged.exerciseId,
+      logType: logged.logType,
+      restSeconds: DEFAULT_REST_SECONDS,
+      note: "",
+      sets: logged.sets.map((s) => ({ id: newId(), tag: s.tag, values: { ...s.values }, prefill: {}, completed: true })),
+    })),
+  };
+}
+
+/** Anything that can look an exercise up by id, e.g. the catalog. */
+export interface ExerciseLookup {
+  get: (id: string) => Exercise | undefined;
 }
 
 const routineExercisesOf = (workout: CompletedWorkout) =>

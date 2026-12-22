@@ -1,14 +1,16 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { createApiRoutineRepository } from "@/features/workouts/data/apiRoutines";
 import { createApiHistoryRepository } from "@/features/workouts/data/apiWorkoutHistory";
 import { createLocalWorkoutsData } from "@/features/workouts/data/localWorkoutsData";
 import type { WorkoutsDataSources } from "@/features/workouts/data/ports";
 
-// History is on the backend (shared with the watch); the rest stays on this device.
+// History and routines are on the backend (shared with the watch and mobile app); the rest stays on this device.
 const WorkoutsDataContext = createContext<WorkoutsDataSources>({
   ...createLocalWorkoutsData(),
   history: createApiHistoryRepository(),
+  routines: createApiRoutineRepository(),
 });
 
 /** Swap the storage behind every workouts hook, e.g. for an API-backed implementation or tests. */
