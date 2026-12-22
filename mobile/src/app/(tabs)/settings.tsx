@@ -5,6 +5,7 @@ import { ChevronRight, CircleCheck, Crosshair, KeyRound, Save, SlidersHorizontal
 import { AppScreen } from "@/components/layout/AppScreen";
 import { Alert, Button, Card, FormField, Input, PageHeader, SectionHeading, Spinner } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthContext";
+import { OverloadRemindersCard } from "@/features/overload/components/OverloadRemindersCard";
 import { useProfile, type AccountProfile } from "@/features/profile/ProfileProvider";
 import { BodyProfileFields, MacroTargetFields, TargetPlanSummary } from "@/features/settings/components";
 import { useTargetsForm } from "@/features/settings/useTargetsForm";
@@ -52,6 +53,10 @@ function SettingsForm({ profile, onSaved }: { profile: AccountProfile; onSaved: 
             onCaloriesCommit={form.commitCalories}
           />
         </Card>
+      </View>
+
+      <View className="mt-8">
+        <OverloadRemindersCard />
       </View>
 
       <ApiKeysRow />

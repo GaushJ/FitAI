@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Dumbbell, Plus } from "lucide-react-native";
 import { AppScreen } from "@/components/layout/AppScreen";
 import { Alert, Button, Card, PageHeader, SectionHeading, Spinner } from "@/components/ui";
@@ -11,6 +11,7 @@ import { RoutinesSection } from "@/features/workouts/components/home/RoutinesSec
 import { WeekStatsStrip } from "@/features/workouts/components/home/WeekStatsStrip";
 import { PastWorkoutSheet } from "@/features/workouts/components/past/PastWorkoutSheet";
 import { RoutineEditorSheet } from "@/features/workouts/components/routines/RoutineEditorSheet";
+import { createId } from "@/features/workouts/domain/ids";
 import { weekStats } from "@/features/workouts/domain/metrics";
 import type { CompletedWorkout, Routine } from "@/features/workouts/domain/types";
 import { useExerciseCatalog } from "@/features/workouts/hooks/useExerciseCatalog";
@@ -18,6 +19,10 @@ import { useRoutines } from "@/features/workouts/hooks/useRoutines";
 import { useStartWorkout } from "@/features/workouts/hooks/useStartWorkout";
 import { useWorkoutHistory } from "@/features/workouts/hooks/useWorkoutHistory";
 import { colors } from "@/theme/colors";
+import { useOverloadReminders } from "@/features/overload/OverloadRemindersContext";
+import { TodaysTargetSheet } from "@/features/overload/components/TodaysTargetSheet";
+import { routineTarget } from "@/features/overload/domain/overloadTarget";
+import { workoutFromTarget } from "@/features/overload/domain/workoutFromTarget";
 
 const RECENT_LIMIT = 10;
 
@@ -33,6 +38,11 @@ export function WorkoutsHomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [opened, setOpened] = useState<CompletedWorkout | null>(null);
   const [editor, setEditor] = useState<EditorState>(null);
+  const router = useRouter();
+  // Set when a workout-day reminder is tapped (see useReminderTaps).
+  const { target: targetRoutineId } = useLocalSearchParams<{ target?: string }>();
+  const reminders = useOverloadReminders();
+  const { settings } = reminders;
 
   // The tab stays mounted, so pick up workouts finished (or synced from the watch) since it was last shown.
   const { refresh: refreshHistory } = history;
@@ -41,6 +51,19 @@ export function WorkoutsHomeScreen() {
       void refreshHistory();
     }, [refreshHistory]),
   );
+
+  // Reminders quote the latest session, so reword them whenever these lists change.
+  const { syncWith } = reminders;
+  const listsReady = !history.loading && !routines.loading && !history.error && !routines.error;
+  useEffect(() => {
+    if (listsReady) syncWith(history.workouts, routines.routines);
+  }, [listsReady, syncWith, history.workouts, routines.routines]);
+
+  const target = useMemo(() => {
+    const routine = targetRoutineId ? routines.routines.find((r) => r.id === targetRoutineId) : undefined;
+    return routine ? routineTarget(routine, history.workouts, settings.mode, settings.stepKg) : null;
+  }, [targetRoutineId, routines.routines, history.workouts, settings.mode, settings.stepKg]);
+  const closeTarget = () => router.setParams({ target: undefined });
 
   const stats = useMemo(() => weekStats(history.workouts, new Date()), [history.workouts]);
   const loading = history.loading || routines.loading || catalogLoading;
@@ -127,6 +150,21 @@ export function WorkoutsHomeScreen() {
           }}
           onDelete={() => history.remove(opened.id)}
           onClose={() => setOpened(null)}
+        />
+      ) : null}
+
+      {target && !loading ? (
+        <TodaysTargetSheet
+          target={target}
+          mode={settings.mode}
+          stepKg={settings.stepKg}
+          catalog={catalog}
+          workoutInProgress={inProgress}
+          onStart={() => {
+            closeTarget();
+            starter.startPrepared(workoutFromTarget(target, catalog, history.workouts, new Date(), createId));
+          }}
+          onClose={closeTarget}
         />
       ) : null}
 

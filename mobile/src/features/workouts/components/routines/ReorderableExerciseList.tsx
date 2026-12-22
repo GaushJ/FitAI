@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { GripVertical, Minus, Plus, X } from "lucide-react-native";
@@ -55,7 +55,8 @@ interface ExerciseRowProps {
 }
 
 function ExerciseRow({ item, index, count, name, thumb, onMove, onSetsChange, onRemove }: ExerciseRowProps) {
-  const offset = useRef(new Animated.Value(0)).current;
+  // A state initialiser, not a ref: the gesture reads it while rendering.
+  const [offset] = useState(() => new Animated.Value(0));
   const [dragging, setDragging] = useState(false);
 
   const targetIndex = (dy: number) => Math.min(count - 1, Math.max(0, index + Math.round(dy / ROW_HEIGHT)));

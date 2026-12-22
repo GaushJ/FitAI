@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import type { ExerciseCatalog } from "@/features/workouts/catalog/exerciseCatalog";
 import { createId } from "@/features/workouts/domain/ids";
-import type { CompletedWorkout, Exercise, Routine } from "@/features/workouts/domain/types";
+import type { ActiveWorkout, CompletedWorkout, Exercise, Routine } from "@/features/workouts/domain/types";
 import {
   createActiveWorkout,
   createWorkoutExerciseFromHistory,
@@ -41,6 +41,11 @@ export function useStartWorkout(history: CompletedWorkout[], catalog: ExerciseCa
     },
     edit: (past: CompletedWorkout) => {
       begin(editWorkout(past, createId));
+      open();
+    },
+    /** A workout built elsewhere, e.g. a routine with today's overload targets filled in. */
+    startPrepared: (prepared: ActiveWorkout) => {
+      begin(prepared);
       open();
     },
     resume: open,

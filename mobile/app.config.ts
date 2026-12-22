@@ -46,6 +46,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-router",
     "expo-secure-store",
     "expo-audio",
+    ["expo-notifications", { color: "#ba090a" }],
     [
       "expo-splash-screen",
       {

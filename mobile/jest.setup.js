@@ -37,19 +37,45 @@ jest.mock("expo-image-picker", () => ({
 
 // Components render outside a navigator in tests, so run focus effects like a plain mount effect.
 // (Stubbed rather than required: the real module pulls in ESM Jest can't parse.) `mockRouter`
-// is one shared object so tests can assert on navigation.
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), dismissTo: jest.fn() };
+// is one shared object so tests can assert on navigation; `mockSearchParams.current` sets the route params.
+const mockSearchParams = { current: {} };
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  navigate: jest.fn(),
+  back: jest.fn(),
+  canGoBack: jest.fn(() => true),
+  dismissTo: jest.fn(),
+  setParams: jest.fn((params) => {
+    mockSearchParams.current = { ...mockSearchParams.current, ...params };
+  }),
+};
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
   return {
     useFocusEffect: (effect) => useEffect(effect, [effect]),
     useRouter: () => mockRouter,
-    useLocalSearchParams: () => ({}),
+    useLocalSearchParams: () => mockSearchParams.current,
     __mockRouter: mockRouter,
+    __mockSearchParams: mockSearchParams,
   };
 });
 
 jest.mock("expo-keep-awake", () => ({ useKeepAwake: jest.fn() }));
+
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  getPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true, status: "granted" })),
+  requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true, status: "granted" })),
+  getAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve([])),
+  cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
+  scheduleNotificationAsync: jest.fn(() => Promise.resolve("scheduled")),
+  useLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponseAsync: jest.fn(() => Promise.resolve()),
+  AndroidImportance: { HIGH: 6 },
+  SchedulableTriggerInputTypes: { WEEKLY: "weekly", TIME_INTERVAL: "timeInterval" },
+}));
 
 require("react-native-gesture-handler/jestSetup");
 // Swipeable and GestureDetector reach into Reanimated's worklets at render time, which can't run

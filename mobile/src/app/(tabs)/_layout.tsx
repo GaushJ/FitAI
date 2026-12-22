@@ -2,6 +2,7 @@ import { Text, type ColorValue } from "react-native";
 import { Redirect, Tabs } from "expo-router";
 import { BarChart3, Dumbbell, LayoutDashboard, Settings, Tags, type LucideIcon } from "lucide-react-native";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useReminderTaps } from "@/features/overload/useReminderTaps";
 import { ProfileProvider } from "@/features/profile/ProfileProvider";
 import { colors } from "@/theme/colors";
 
@@ -27,6 +28,12 @@ function tabLabel(label: string) {
   };
 }
 
+/** Signed in only, so a tapped reminder can't open the tabs from the login screen. */
+function ReminderTaps() {
+  useReminderTaps();
+  return null;
+}
+
 /** Guards everything under (tabs) and shares the signed-in profile, like web's (app) layout. */
 export default function TabsLayout() {
   const { user, isBootstrapping } = useAuth();
@@ -35,6 +42,7 @@ export default function TabsLayout() {
 
   return (
     <ProfileProvider>
+      <ReminderTaps />
       <Tabs
         screenOptions={{
           headerShown: false,

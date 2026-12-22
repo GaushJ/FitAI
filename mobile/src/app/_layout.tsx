@@ -28,6 +28,7 @@ import {
   JetBrainsMono_700Bold,
 } from "@expo-google-fonts/jetbrains-mono";
 import { AuthProvider } from "@/features/auth/AuthContext";
+import { OverloadRemindersProvider } from "@/features/overload/OverloadRemindersContext";
 import { WorkoutsDataProvider } from "@/features/workouts/data/WorkoutsDataContext";
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -62,9 +63,11 @@ export default function RootLayout() {
         <AuthProvider>
           {/* Above the tabs and the logger, so both see the same workout in progress. */}
           <WorkoutsDataProvider>
-            <BottomSheetModalProvider>
-              <Stack screenOptions={{ headerShown: false }} />
-            </BottomSheetModalProvider>
+            <OverloadRemindersProvider>
+              <BottomSheetModalProvider>
+                <Stack screenOptions={{ headerShown: false }} />
+              </BottomSheetModalProvider>
+            </OverloadRemindersProvider>
           </WorkoutsDataProvider>
         </AuthProvider>
       </SafeAreaProvider>
