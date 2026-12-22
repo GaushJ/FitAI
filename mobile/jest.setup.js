@@ -36,11 +36,29 @@ jest.mock("expo-image-picker", () => ({
 }));
 
 // Components render outside a navigator in tests, so run focus effects like a plain mount effect.
-// (Only useFocusEffect is stubbed: requiring the real module pulls in ESM Jest can't parse.)
+// (Stubbed rather than required: the real module pulls in ESM Jest can't parse.) `mockRouter`
+// is one shared object so tests can assert on navigation.
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true), dismissTo: jest.fn() };
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
-  return { useFocusEffect: (effect) => useEffect(effect, [effect]) };
+  return {
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useRouter: () => mockRouter,
+    useLocalSearchParams: () => ({}),
+    __mockRouter: mockRouter,
+  };
 });
+
+jest.mock("expo-keep-awake", () => ({ useKeepAwake: jest.fn() }));
+
+require("react-native-gesture-handler/jestSetup");
+// Swipeable and GestureDetector reach into Reanimated's worklets at render time, which can't run
+// under Jest (see __mocks__/@gorhom/bottom-sheet.js); tests drive the buttons, not the gestures.
+jest.mock("react-native-gesture-handler", () => ({
+  ...jest.requireActual("react-native-gesture-handler"),
+  Swipeable: ({ children }) => children,
+  GestureDetector: ({ children }) => children,
+}));
 
 jest.mock("expo-file-system", () => ({
   Paths: { cache: "file:///cache/" },

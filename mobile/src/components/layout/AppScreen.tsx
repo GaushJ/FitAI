@@ -1,6 +1,7 @@
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/theme/colors";
+import { ActiveWorkoutBar } from "@/features/workouts/components/shared/ActiveWorkoutBar";
 import { AppHeader } from "./AppHeader";
 import { DotsBackground } from "./DotsBackground";
 
@@ -11,7 +12,10 @@ interface AppScreenProps {
   refreshing?: boolean;
 }
 
-/** Every signed-in tab: header, dotted backdrop and the page's scrolling column (web's AppShell `<main>`). */
+/**
+ * Every signed-in tab: header, dotted backdrop and the page's scrolling column (web's AppShell `<main>`),
+ * with the "Workout in progress" bar above the tab bar while a workout is minimised.
+ */
 export function AppScreen({ children, onRefresh, refreshing = false }: AppScreenProps) {
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-surface">
@@ -30,6 +34,7 @@ export function AppScreen({ children, onRefresh, refreshing = false }: AppScreen
           </ScrollView>
         </KeyboardAvoidingView>
       </View>
+      <ActiveWorkoutBar />
     </SafeAreaView>
   );
 }

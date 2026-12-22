@@ -8,3 +8,7 @@ export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost
 
 /** The web app. Mobile sends people there for things the stores won't allow in-app (Pro checkout). */
 export const WEB_APP_URL = process.env.EXPO_PUBLIC_WEB_URL ?? "https://fit-ai-black-one.vercel.app";
+
+// Exercise photos (free-exercise-db, public domain); same default as web's NEXT_PUBLIC_EXERCISE_IMAGE_BASE_URL.
+export const EXERCISE_IMAGE_BASE_URL =
+  process.env.EXPO_PUBLIC_EXERCISE_IMAGE_BASE_URL || "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises";

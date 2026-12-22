@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
-import { CircleCheck, Crosshair, Save, SlidersHorizontal } from "lucide-react-native";
+import { Pressable, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { ChevronRight, CircleCheck, Crosshair, KeyRound, Save, SlidersHorizontal } from "lucide-react-native";
 import { AppScreen } from "@/components/layout/AppScreen";
 import { Alert, Button, Card, FormField, Input, PageHeader, SectionHeading, Spinner } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -53,6 +54,8 @@ function SettingsForm({ profile, onSaved }: { profile: AccountProfile; onSaved: 
         </Card>
       </View>
 
+      <ApiKeysRow />
+
       <View className="mt-8 gap-4 border border-line bg-card p-5">
         <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
           <View className="flex-row items-center gap-2">
@@ -76,6 +79,25 @@ function SettingsForm({ profile, onSaved }: { profile: AccountProfile; onSaved: 
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** API Keys has no tab on mobile (Workouts took its place), so it opens from here. */
+function ApiKeysRow() {
+  const router = useRouter();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push("/api-keys")}
+      className="mt-8 flex-row items-center gap-3 border border-line bg-card p-5 active:bg-surface-low"
+    >
+      <KeyRound size={20} color={colors.primary} />
+      <View className="flex-1">
+        <Text className="font-display-semibold text-xl uppercase tracking-tight text-ink">API Keys</Text>
+        <Text className="mt-0.5 font-sans text-sm text-ink-muted">Your own Anthropic, Groq or Tavily keys.</Text>
+      </View>
+      <ChevronRight size={20} color={colors.inkMuted} />
+    </Pressable>
   );
 }
 

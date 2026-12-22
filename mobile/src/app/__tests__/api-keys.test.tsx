@@ -6,6 +6,9 @@ jest.mock("@/features/profile/ProfileProvider", () => ({
   useProfile: () => ({ profile: { name: "Ada", username: "ada", current_streak: 2, is_pro: false }, refresh: jest.fn() }),
 }));
 
+// The "workout in progress" bar in AppScreen needs the workouts provider; it isn't what's under test.
+jest.mock("@/features/workouts/components/shared/ActiveWorkoutBar", () => ({ ActiveWorkoutBar: () => null }));
+
 describe("API keys screen", () => {
   afterEach(async () => {
     await Promise.all(["anthropic", "groq", "tavily"].map((p) => removeApiKey(p as "anthropic")));

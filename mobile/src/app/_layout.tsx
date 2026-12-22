@@ -28,6 +28,7 @@ import {
   JetBrainsMono_700Bold,
 } from "@expo-google-fonts/jetbrains-mono";
 import { AuthProvider } from "@/features/auth/AuthContext";
+import { WorkoutsDataProvider } from "@/features/workouts/data/WorkoutsDataContext";
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Safe to ignore — happens if called more than once (e.g. fast refresh).
@@ -59,9 +60,12 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <AuthProvider>
-          <BottomSheetModalProvider>
-            <Stack screenOptions={{ headerShown: false }} />
-          </BottomSheetModalProvider>
+          {/* Above the tabs and the logger, so both see the same workout in progress. */}
+          <WorkoutsDataProvider>
+            <BottomSheetModalProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </BottomSheetModalProvider>
+          </WorkoutsDataProvider>
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
