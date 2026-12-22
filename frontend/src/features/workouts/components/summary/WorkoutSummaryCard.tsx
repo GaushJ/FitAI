@@ -3,10 +3,10 @@ import { Watch } from "lucide-react";
 import { Badge } from "@/components/atoms/Badge";
 import { Card } from "@/components/atoms/Card";
 import type { ExerciseCatalog } from "@/features/workouts/catalog/exerciseCatalog";
-import { ExerciseThumb } from "@/features/workouts/components/shared/ExerciseThumb";
 import { StatCell } from "@/features/workouts/components/shared/StatCell";
+import { ExerciseLogRow } from "@/features/workouts/components/summary/ExerciseLogRow";
 import { RecordsBox } from "@/features/workouts/components/summary/RecordsBox";
-import { formatClock, formatNumber, formatSet, secondsBetween } from "@/features/workouts/domain/format";
+import { formatClock, formatNumber, secondsBetween } from "@/features/workouts/domain/format";
 import { workoutSetCount, workoutVolume } from "@/features/workouts/domain/metrics";
 import type { CompletedWorkout } from "@/features/workouts/domain/types";
 
@@ -52,56 +52,47 @@ export function WorkoutSummaryDetails({ workout, catalog }: { workout: Completed
 
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-3 divide-x divide-line border-b border-line pb-6">
+        <StatCell size="md" label="Duration" value={formatClock(secondsBetween(workout.startedAt, workout.finishedAt))} />
+        <StatCell size="md" label="Sets" value={String(workoutSetCount(workout))} className="pl-4" />
+        <StatCell size="md" label="Volume" value={formatNumber(workoutVolume(workout))} unit="kg" className="pl-4" />
+      </div>
+
+      {(workout.caloriesKcal !== undefined || workout.heartRate) && (
         <div className="grid grid-cols-3 divide-x divide-line border-b border-line pb-6">
-          <StatCell size="md" label="Duration" value={formatClock(secondsBetween(workout.startedAt, workout.finishedAt))} />
-          <StatCell size="md" label="Sets" value={String(workoutSetCount(workout))} className="pl-4" />
-          <StatCell size="md" label="Volume" value={formatNumber(workoutVolume(workout))} unit="kg" className="pl-4" />
+          <StatCell
+            size="md"
+            label="Calories"
+            value={workout.caloriesKcal !== undefined ? formatNumber(Math.round(workout.caloriesKcal)) : "—"}
+            unit="kcal"
+          />
+          <StatCell size="md" label="Avg HR" value={workout.heartRate ? String(workout.heartRate.avgBpm) : "—"} unit="bpm" className="pl-4" />
+          <StatCell size="md" label="Max HR" value={workout.heartRate ? String(workout.heartRate.maxBpm) : "—"} unit="bpm" className="pl-4" />
         </div>
+      )}
 
-        {(workout.caloriesKcal !== undefined || workout.heartRate) && (
-          <div className="grid grid-cols-3 divide-x divide-line border-b border-line pb-6">
-            <StatCell
-              size="md"
-              label="Calories"
-              value={workout.caloriesKcal !== undefined ? formatNumber(Math.round(workout.caloriesKcal)) : "—"}
-              unit="kcal"
-            />
-            <StatCell size="md" label="Avg HR" value={workout.heartRate ? String(workout.heartRate.avgBpm) : "—"} unit="bpm" className="pl-4" />
-            <StatCell size="md" label="Max HR" value={workout.heartRate ? String(workout.heartRate.maxBpm) : "—"} unit="bpm" className="pl-4" />
-          </div>
-        )}
+      <RecordsBox records={workout.records} catalog={catalog} />
 
-        <RecordsBox records={workout.records} catalog={catalog} />
-
-        <section>
-          <div className="mb-2 flex items-center justify-between font-mono text-xs uppercase tracking-widest text-ink-muted">
-            <span>{"// "}Exercise log</span>
-            <span>{String(workout.exercises.length).padStart(2, "0")} movements</span>
-          </div>
-          <ul className="divide-y divide-line border-t border-ink">
-            {workout.exercises.map((entry, index) => {
-              const exercise = catalog.get(entry.exerciseId) ?? UNKNOWN_EXERCISE;
-              return (
-                <li key={`${entry.exerciseId}-${index}`} className="flex items-center justify-between gap-4 py-2.5">
-                  <div className="flex min-w-0 items-center gap-4">
-                    <ExerciseThumb exercise={exercise} size="sm" />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-ink">{exercise.name}</p>
-                      <p className="truncate font-mono text-xs text-ink-muted">
-                        {entry.sets.map((s) => formatSet(s.values, entry.logType, "compact")).join(" · ")}
-                      </p>
-                    </div>
-                  </div>
-                  {prExerciseIds.has(entry.exerciseId) ? (
-                    <Badge tone="success">PR</Badge>
-                  ) : (
-                    <span className="font-mono text-xs text-ink-muted">{String(index + 1).padStart(2, "0")}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      <section>
+        <div className="mb-2 flex items-center justify-between font-mono text-xs uppercase tracking-widest text-ink-muted">
+          <span>{"// "}Exercise log</span>
+          <span>{String(workout.exercises.length).padStart(2, "0")} movements</span>
+        </div>
+        <ul className="divide-y divide-line border-t border-ink">
+          {workout.exercises.map((entry, index) => {
+            const exercise = catalog.get(entry.exerciseId) ?? UNKNOWN_EXERCISE;
+            return (
+              <ExerciseLogRow
+                key={`${entry.exerciseId}-${index}`}
+                entry={entry}
+                exercise={exercise}
+                position={index + 1}
+                isRecord={prExerciseIds.has(entry.exerciseId)}
+              />
+            );
+          })}
+        </ul>
+      </section>
     </div>
   );
 }
