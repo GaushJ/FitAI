@@ -3,12 +3,13 @@ import { X } from "lucide-react";
 import { IconButton } from "@/components/atoms/IconButton";
 import { cn } from "@/lib/cn";
 
-type Size = "sm" | "md" | "lg";
+type Size = "sm" | "md" | "lg" | "xl";
 
 const WIDTHS: Record<Size, string> = {
   sm: "max-w-sm",
   md: "max-w-md",
   lg: "max-w-lg",
+  xl: "max-w-2xl",
 };
 
 interface ModalProps {
