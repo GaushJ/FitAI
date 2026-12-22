@@ -34,6 +34,7 @@ from routers import (
     progress,
     saved_meals,
     users,
+    workouts,
 )
 
 _paykit_lifespan = paykit_lifespan(payments.payment_service)
@@ -77,6 +78,7 @@ app.include_router(saved_meals.router)
 app.include_router(ingredients.router)
 app.include_router(brand_preferences.router)
 app.include_router(payments.router)
+app.include_router(workouts.router)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.security import create_access_token, hash_password, verify_password
+from core.security import create_access_token, create_watch_token, hash_password, verify_password
 from db.crud.users import create_user, get_user_by_username
 from db.session import get_db
 from schemas.auth import LoginSchema, SignupSchema
@@ -46,6 +46,20 @@ async def login(payload: LoginSchema, db: AsyncSession = Depends(get_db)):
     token = create_access_token(user.id)
     return {
         "access_token": token,
+        "token_type": "bearer",
+        "user": {"id": user.id, "name": user.name, "username": user.username},
+    }
+
+
+@router.post("/watch-login")
+async def watch_login(payload: LoginSchema, db: AsyncSession = Depends(get_db)):
+    """Sign the Amazfit watch app in (from its settings page in the Zepp phone app).
+    Returns a long-lived token that only works for /api/workouts."""
+    user = await get_user_by_username(db, payload.username)
+    if not user or not user.password_hash or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid username or password.")
+    return {
+        "access_token": create_watch_token(user.id),
         "token_type": "bearer",
         "user": {"id": user.id, "name": user.name, "username": user.username},
     }
