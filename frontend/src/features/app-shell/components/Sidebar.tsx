@@ -52,8 +52,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <nav aria-label="Main" className="flex-1 px-3 py-5">
         <p className="mb-2 px-3 font-mono text-[11px] uppercase tracking-widest text-ink-subtle">{"// "}Navigation</p>
         <ul className="space-y-1">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+          {NAV_ITEMS.map(({ href, label, icon: Icon, badge: Badge }) => {
+            // Sections with sub-pages (e.g. /workouts/active) keep their item highlighted.
+            const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <li key={href}>
                 <Link
@@ -69,6 +70,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   <Icon className={cn("size-[18px] shrink-0", active && "text-primary")} />
                   {label}
+                  {Badge && <Badge />}
                 </Link>
               </li>
             );

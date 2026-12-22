@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Spinner } from "@/components/atoms/Spinner";
 
-type Variant = "primary" | "dark" | "outline" | "ghost";
+type Variant = "primary" | "dark" | "outline" | "ghost" | "danger";
 type Size = "xs" | "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
@@ -10,6 +10,7 @@ const VARIANTS: Record<Variant, string> = {
   dark: "bg-ink text-white hover:bg-ink/85",
   outline: "border border-ink bg-card text-ink hover:bg-surface-low",
   ghost: "text-ink-muted hover:text-ink hover:bg-surface-container",
+  danger: "bg-danger text-white hover:bg-danger/85",
 };
 
 // Child <svg> icons are sized by the button so callers just pass <Icon />.
