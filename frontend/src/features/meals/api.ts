@@ -1,5 +1,5 @@
 import { request } from "@/lib/api/client";
-import type { ScanLabelsResult, TrackMealResult } from "@/features/meals/types";
+import type { LabelLogItem, LabelLogResult, ReadLabelsResult, TrackMealResult } from "@/features/meals/types";
 
 export function trackMeal(text: string) {
   const form = new FormData();
@@ -23,16 +23,25 @@ export function transcribeAudio(audio: Blob) {
   });
 }
 
-export function scanLabels(images: File[]) {
+/** Reads nutrition labels from photos. The server keeps neither the photos nor the values. */
+export function readLabels(images: File[]) {
   const form = new FormData();
   images.forEach((image) => form.append("images", image));
-  return request<ScanLabelsResult>("/api/ingredients/scan-labels", {
+  return request<ReadLabelsResult>("/api/ingredients/read-labels", {
     method: "POST",
     form,
     llmKeys: true,
     errorMessage: "Label scan failed.",
   });
 }
+
+/** Logs scanned label items as one meal, using the amount eaten of each. */
+export const logLabelItems = (items: LabelLogItem[]) =>
+  request<LabelLogResult>("/api/log-label-items", {
+    method: "POST",
+    json: { items },
+    errorMessage: "Couldn't log the scanned items.",
+  });
 
 export const deleteMeal = (mealId: number) =>
   request(`/api/meals/${mealId}`, { method: "DELETE", errorMessage: "Delete failed" });

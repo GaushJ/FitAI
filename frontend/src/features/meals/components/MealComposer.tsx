@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/molecules/SectionHeading";
 import { cn } from "@/lib/cn";
 import type { Notifier } from "@/hooks/useFeedback";
 import { ComposerToolbar } from "@/features/meals/components/ComposerToolbar";
+import { ScannedLabelsPanel } from "@/features/meals/components/ScannedLabelsPanel";
 import { useMealComposer } from "@/features/meals/hooks/useMealComposer";
 
 interface MealComposerProps {
@@ -23,7 +24,7 @@ export function MealComposer({ notify, onMealLogged }: MealComposerProps) {
     : isProcessing
       ? "Transcribing and resolving macros..."
       : isScanning
-        ? "Reading nutrition label(s)..."
+        ? "Reading nutrition label(s). Photos aren't kept..."
         : " ";
 
   return (
@@ -64,6 +65,17 @@ export function MealComposer({ notify, onMealLogged }: MealComposerProps) {
           {status}
         </p>
       </form>
+
+      <ScannedLabelsPanel
+        labels={composer.labels}
+        unreadLabels={composer.unreadLabels}
+        ready={composer.labelsReady}
+        logging={composer.isLoggingLabels}
+        onAmountChange={composer.setLabelAmount}
+        onRemove={composer.removeLabel}
+        onDiscard={composer.discardLabels}
+        onLog={composer.logLabels}
+      />
 
       <div className="mt-3 flex gap-3 border border-line bg-surface-low p-4 text-sm text-ink-muted">
         <Lightbulb className="mt-0.5 size-4 shrink-0 text-ink" />
